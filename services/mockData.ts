@@ -53,7 +53,42 @@ export const INITIAL_PATIENTS: Patient[] = [
     riskLevel: 'CRITICAL',
     history: generateHistory('CRITICAL'),
     lastUpdated: new Date().toISOString(),
-    aiAnalysis: 'Patient showing signs of tachycardia and desaturation. Immediate assessment required.'
+    aiAnalysis: 'Patient showing signs of tachycardia and desaturation. Immediate assessment required.',
+    context: {
+      diagnosis: 'Post-operative cardiac surgery recovery',
+      medications: [
+        {
+          id: 'med1',
+          name: 'Aspirin',
+          dosage: '81mg',
+          frequency: 'Once daily',
+          route: 'oral',
+          timing: 'Morning'
+        },
+        {
+          id: 'med2',
+          name: 'Metoprolol',
+          dosage: '50mg',
+          frequency: '2x daily',
+          route: 'oral',
+          timing: 'Morning and evening'
+        }
+      ],
+      doctorInstructions: [
+        {
+          id: 'inst1',
+          instruction: 'Monitor cardiac rhythm every 2 hours',
+          priority: 'HIGH',
+          dueTime: '14:00',
+          createdAt: new Date().toISOString(),
+          createdBy: 'Dr. Smith'
+        }
+      ],
+      reports: [],
+      allergies: [],
+      notes: 'Post-op day 2. Monitor closely for arrhythmias.',
+      messages: []
+    }
   },
   {
     id: 'p2',
@@ -66,47 +101,52 @@ export const INITIAL_PATIENTS: Patient[] = [
     riskLevel: 'ATTENTION',
     history: generateHistory('ATTENTION'),
     lastUpdated: new Date().toISOString(),
-    aiAnalysis: 'Elevated temperature and respiratory rate. Monitor closely for sepsis signs.'
+    aiAnalysis: 'Elevated temperature and respiratory rate. Monitor closely for sepsis signs.',
+    context: {
+      diagnosis: 'Community-acquired pneumonia',
+      medications: [
+        {
+          id: 'med1',
+          name: 'Azithromycin',
+          dosage: '500mg',
+          frequency: 'Once daily',
+          route: 'IV',
+          timing: '10:00 AM'
+        },
+        {
+          id: 'med2',
+          name: 'Acetaminophen',
+          dosage: '650mg',
+          frequency: 'Every 6 hours',
+          route: 'oral',
+          timing: 'As needed for fever'
+        }
+      ],
+      doctorInstructions: [
+        {
+          id: 'inst1',
+          instruction: 'Administer IV antibiotics at 10 AM',
+          priority: 'HIGH',
+          dueTime: '10:00',
+          createdAt: new Date().toISOString(),
+          createdBy: 'Dr. Johnson'
+        },
+        {
+          id: 'inst2',
+          instruction: 'Monitor temperature every 4 hours',
+          priority: 'MEDIUM',
+          createdAt: new Date().toISOString(),
+          createdBy: 'Dr. Johnson'
+        }
+      ],
+      reports: [],
+      allergies: ['Penicillin'],
+      notes: 'Day 3 of treatment. Showing improvement.',
+      messages: []
+    }
   },
   {
     id: 'p3',
-    name: 'Michael Johnson',
-    age: 28,
-    gender: 'Male',
-    condition: 'Appendicitis Recovery',
-    room: 'Ward-2A',
-    patientType: 'MONITORED',
-    riskLevel: 'STABLE',
-    history: generateHistory('STABLE'),
-    lastUpdated: new Date().toISOString(),
-    aiAnalysis: 'Vitals stable. Recovery progressing as expected.'
-  },
-  {
-    id: 'p4',
-    name: 'Emily Davis',
-    age: 71,
-    gender: 'Female',
-    condition: 'COPD Exacerbation',
-    room: 'ICU-04',
-    patientType: 'MONITORED',
-    riskLevel: 'ATTENTION',
-    history: generateHistory('ATTENTION'),
-    lastUpdated: new Date().toISOString(),
-  },
-  {
-    id: 'p5',
-    name: 'Robert Wilson',
-    age: 55,
-    gender: 'Male',
-    condition: 'Hypertension Monitoring',
-    room: 'Ward-1C',
-    patientType: 'MONITORED',
-    riskLevel: 'STABLE',
-    history: generateHistory('STABLE'),
-    lastUpdated: new Date().toISOString(),
-  },
-  {
-    id: 'p6',
     name: 'Maria Garcia',
     age: 48,
     gender: 'Female',
@@ -154,12 +194,12 @@ export const INITIAL_PATIENTS: Patient[] = [
         }
       ],
       reports: [],
-      allergies: ['Penicillin'],
+      allergies: ['Sulfa drugs'],
       notes: 'Patient is stable and requires medication management only. No continuous monitoring needed.',
       messages: [
         {
           id: 'msg1',
-          patientId: 'p6',
+          patientId: 'p3',
           role: 'DOCTOR',
           userName: 'Dr. Anderson',
           message: 'Please ensure insulin is administered at exactly 9 PM. Patient has been compliant with medication schedule.',
@@ -168,7 +208,7 @@ export const INITIAL_PATIENTS: Patient[] = [
         },
         {
           id: 'msg2',
-          patientId: 'p6',
+          patientId: 'p3',
           role: 'NURSE',
           userName: 'Nurse Johnson',
           message: 'Understood. I will administer the insulin at 9 PM and monitor for any adverse reactions.',

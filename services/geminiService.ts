@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { Patient, AIAnalysisResult, Vitals, ReportExtractionResult, Medication, PatientSummary } from "../types";
+import { Patient, AIAnalysisResult, Vitals, ReportExtractionResult, Medication, PatientSummary, ReportImage, DoctorInstruction, NurseTask } from "../types";
 
 const apiKey = process.env.API_KEY || '';
 
@@ -79,13 +79,7 @@ export const extractReportData = async (imageDataUrl: string): Promise<ReportExt
   if (!apiKey) {
     console.warn("No API Key found. Returning mock extraction.");
     return {
-      medications: [{
-        id: Date.now().toString(),
-        name: 'Sample Medication',
-        dosage: '500mg',
-        frequency: '2x daily',
-        route: 'oral'
-      }],
+      medications: [],
       diagnosis: 'Sample diagnosis (API key required for real extraction)',
       instructions: ['Sample instruction'],
       rawText: 'Mock extraction - configure API key for real data'
@@ -97,12 +91,18 @@ export const extractReportData = async (imageDataUrl: string): Promise<ReportExt
     const base64Data = imageDataUrl.split(',')[1];
     
     const prompt = `
-      Analyze this medical report or prescription image and extract the following information:
-      1. All medications mentioned (name, dosage, frequency, route of administration)
-      2. Diagnosis or condition mentioned
-      3. Any specific doctor instructions or care notes
+      Analyze this medical document (could be prescription, blood test, X-ray, ECG, or any medical report) and extract the following information:
       
-      Provide structured data that can be used for patient care coordination.
+      IMPORTANT: Only extract information that is VISIBLE in the document. Do NOT suggest or recommend anything.
+      
+      1. If this is a prescription or medication list: Extract medication names, dosages, frequencies, and routes
+      2. If this is a lab report (blood test, etc.): Extract test names, values, and any abnormal findings
+      3. If this is an imaging report (X-ray, ECG, scan): Extract the findings and observations
+      4. Extract any diagnosis or condition mentioned
+      5. Extract any doctor instructions or care notes visible in the document
+      
+      Provide structured data for reference only. This information will be stored and used by AI when generating patient summaries.
+      Do NOT add medications or make recommendations - only extract what is visible.
     `;
 
     const response = await ai.models.generateContent({
@@ -155,7 +155,7 @@ export const extractReportData = async (imageDataUrl: string): Promise<ReportExt
     
     const result = JSON.parse(text);
     
-    // Add IDs to medications
+    // Add IDs to medications (for reference only, not auto-added)
     const medicationsWithIds: Medication[] = result.medications.map((med: any) => ({
       ...med,
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9)
@@ -169,7 +169,7 @@ export const extractReportData = async (imageDataUrl: string): Promise<ReportExt
     console.error("Report extraction failed:", error);
     return {
       medications: [],
-      rawText: 'Extraction failed. Please add medications manually.',
+      rawText: 'Extraction failed. Information can be added manually.',
       instructions: []
     };
   }
@@ -222,16 +222,29 @@ Recent Vitals (${new Date(latestVitals.timestamp).toLocaleString()}):
       contextData += `\nDiagnosis: ${patient.context.diagnosis}`;
     }
 
+    if (patient.context.reports.length > 0) {
+      contextData += `\n\nUploaded Medical Reports (${patient.context.reports.length}):`;
+      patient.context.reports.forEach((report: ReportImage) => {
+        contextData += `\n- ${report.reportName || report.type} (Uploaded: ${new Date(report.uploadedAt).toLocaleDateString()})`;
+        if (report.findings) {
+          contextData += `\n  Findings: ${report.findings}`;
+        }
+        if (report.extractedData) {
+          contextData += `\n  Details: ${report.extractedData.substring(0, 200)}...`;
+        }
+      });
+    }
+
     if (patient.context.medications.length > 0) {
       contextData += `\n\nActive Medications (${patient.context.medications.length}):`;
-      patient.context.medications.forEach(med => {
+      patient.context.medications.forEach((med: Medication) => {
         contextData += `\n- ${med.name}: ${med.dosage}, ${med.frequency}, ${med.route}${med.timing ? ` (${med.timing})` : ''}`;
       });
     }
 
     if (patient.context.doctorInstructions.length > 0) {
       contextData += `\n\nDoctor Instructions (${patient.context.doctorInstructions.length}):`;
-      patient.context.doctorInstructions.forEach(inst => {
+      patient.context.doctorInstructions.forEach((inst: DoctorInstruction) => {
         contextData += `\n- [${inst.priority}] ${inst.instruction}${inst.dueTime ? ` (Due: ${inst.dueTime})` : ''} - ${inst.createdBy}`;
       });
     }
@@ -239,7 +252,7 @@ Recent Vitals (${new Date(latestVitals.timestamp).toLocaleString()}):
     if (patient.context.completedTasks && patient.context.completedTasks.length > 0) {
       const recentCompleted = patient.context.completedTasks.slice(-3);
       contextData += `\n\nRecently Completed Tasks (${recentCompleted.length}):`;
-      recentCompleted.forEach(task => {
+      recentCompleted.forEach((task: NurseTask) => {
         contextData += `\n- ${task.description} (Completed: ${task.completedAt ? new Date(task.completedAt).toLocaleString() : 'N/A'})`;
       });
     }

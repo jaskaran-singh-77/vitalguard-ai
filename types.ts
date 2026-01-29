@@ -68,8 +68,11 @@ export interface ReportImage {
   id: string;
   url: string;
   uploadedAt: string;
-  extractedData?: string; // AI-extracted or manually entered info
-  type: 'PRESCRIPTION' | 'LAB_REPORT' | 'SCAN' | 'OTHER';
+  extractedData?: string; // AI-extracted info for reference only
+  type: 'PRESCRIPTION' | 'LAB_REPORT' | 'XRAY' | 'ECG' | 'BLOOD_TEST' | 'SCAN' | 'OTHER';
+  reportName?: string; // e.g., "Complete Blood Count", "Chest X-Ray"
+  reportDate?: string; // Date of the actual report/test
+  findings?: string; // Key findings from the report
 }
 
 export interface PatientContext {

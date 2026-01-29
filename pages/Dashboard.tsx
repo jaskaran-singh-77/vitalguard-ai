@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Patient, RiskLevel, User } from '../types';
 import PatientCard from '../components/PatientCard';
-import NurseTaskPanel from '../components/NurseTaskPanel';
+import TasksModal from '../components/TasksModal';
 import AddPatientForm from '../components/AddPatientForm';
 import { Search, Filter, Plus, Bell } from 'lucide-react';
 
@@ -90,11 +90,6 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, currentUser, onPatientC
         </div>
       </div>
 
-      {/* Nurse Tasks Panel */}
-      {showTasks && (
-        <NurseTaskPanel patients={patients} currentUser={currentUser} onTaskComplete={handleTaskComplete} />
-      )}
-
       {/* Stats / Filter Bar */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <button 
@@ -139,6 +134,16 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, currentUser, onPatientC
         <AddPatientForm
           onSubmit={handleAddPatient}
           onCancel={() => setShowAddPatient(false)}
+        />
+      )}
+
+      {/* Tasks Modal */}
+      {showTasks && (
+        <TasksModal
+          patients={patients}
+          currentUser={currentUser}
+          onClose={() => setShowTasks(false)}
+          onTaskComplete={handleTaskComplete}
         />
       )}
     </div>

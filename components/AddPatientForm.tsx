@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Patient, PatientType, PatientContext } from '../types';
-import { X, Upload, Plus } from 'lucide-react';
+import { Patient, PatientType, PatientContext, ReportImage } from '../types';
+import { X, Upload, FileText } from 'lucide-react';
+import { extractReportData } from '../services/geminiService';
 
 interface AddPatientFormProps {
   onSubmit: (patient: Omit<Patient, 'id' | 'lastUpdated'>) => void;
@@ -16,15 +17,58 @@ const AddPatientForm: React.FC<AddPatientFormProps> = ({ onSubmit, onCancel }) =
   const [room, setRoom] = useState('');
   const [diagnosis, setDiagnosis] = useState('');
   const [notes, setNotes] = useState('');
+  const [uploadedReports, setUploadedReports] = useState<ReportImage[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleDocumentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const imageUrl = event.target?.result as string;
+        
+        // Extract data using AI
+        const extractedData = await extractReportData(imageUrl);
+        
+        const newReport: ReportImage = {
+          id: Date.now().toString(),
+          url: imageUrl,
+          uploadedAt: new Date().toISOString(),
+          extractedData: extractedData.rawText,
+          type: 'PRESCRIPTION'
+        };
+
+        setUploadedReports(prev => [...prev, newReport]);
+        setIsUploading(false);
+        
+        alert(`✅ Document uploaded!\nInformation stored for AI summary. Add medications manually after creating patient.`);
+      };
+      
+      reader.readAsDataURL(file);
+    } catch (error) {
+      console.error('Error processing image:', error);
+      setIsUploading(false);
+      alert('❌ Error uploading document.');
+    }
+  };
+
+  const handleRemoveDocument = (reportId: string) => {
+    setUploadedReports(prev => prev.filter(r => r.id !== reportId));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Don't extract medications automatically - just store reports for AI summary
     const context: PatientContext = {
       diagnosis,
-      medications: [],
+      medications: [], // Empty - user will add manually
       doctorInstructions: [],
-      reports: [],
+      reports: uploadedReports,
       notes
     };
 
@@ -172,6 +216,54 @@ const AddPatientForm: React.FC<AddPatientFormProps> = ({ onSubmit, onCancel }) =
                   placeholder="Additional notes, allergies, special considerations..."
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                 />
+              </div>
+
+              {/* Document Upload Section */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Upload Documents (Optional)</label>
+                <div className="border-2 border-dashed border-blue-300 rounded-lg p-4 text-center bg-blue-50">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleDocumentUpload}
+                    className="hidden"
+                    id="patient-document-upload"
+                    disabled={isUploading}
+                  />
+                  <label
+                    htmlFor="patient-document-upload"
+                    className={`cursor-pointer ${isUploading ? 'opacity-50' : ''}`}
+                  >
+                    <Upload className="w-8 h-8 mx-auto text-blue-500 mb-2" />
+                    <p className="text-sm text-gray-700">
+                      {isUploading ? 'Uploading...' : 'Click to upload prescription or report'}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">Information will be stored for AI summary</p>
+                  </label>
+                </div>
+
+                {/* Uploaded Documents List */}
+                {uploadedReports.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {uploadedReports.map(report => (
+                      <div key={report.id} className="flex items-center justify-between p-2 bg-gray-50 border border-gray-200 rounded">
+                        <div className="flex items-center space-x-2">
+                          <FileText className="w-4 h-4 text-blue-500" />
+                          <span className="text-sm text-gray-700">
+                            Document uploaded - {new Date(report.uploadedAt).toLocaleTimeString()}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveDocument(report.id)}
+                          className="text-red-500 hover:text-red-700 text-sm"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           )}
