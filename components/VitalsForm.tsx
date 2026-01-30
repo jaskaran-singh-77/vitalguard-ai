@@ -31,7 +31,6 @@ const VitalsForm: React.FC<VitalsFormProps> = ({ onSubmit, isAnalyzing }) => {
       respRate: Number(form.respRate),
       temperature: Number(form.temperature),
     });
-    // Optional: clear form
   };
 
   return (

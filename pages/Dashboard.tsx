@@ -47,7 +47,6 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, currentUser, onPatientC
 
   const handleTaskComplete = (taskId: string, completedBy: string) => {
     console.log('Task completed:', taskId, 'by', completedBy);
-    // In a real app, this would update the task status in the patient context
   };
 
   return (

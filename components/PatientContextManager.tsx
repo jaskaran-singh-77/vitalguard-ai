@@ -134,7 +134,7 @@ const PatientContextManager: React.FC<PatientContextManagerProps> = ({ patient, 
       priority: priority,
       dueTime: dueTime || undefined,
       createdAt: new Date().toISOString(),
-      createdBy: 'Doctor' // In real app, use actual doctor name
+      createdBy: 'Doctor'
     };
 
     const updatedContext = {

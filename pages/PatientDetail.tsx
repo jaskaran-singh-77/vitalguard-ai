@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Patient, Vitals, AIAnalysisResult, User } from '../types';
-import { ArrowLeft, User as UserIcon, Activity, AlertTriangle, CheckCircle, MessageSquare, ChevronDown, ChevronUp, Pill, FileText, Clock } from 'lucide-react';
+import { Patient, Vitals, User } from '../types';
+import { ArrowLeft, User as UserIcon, Activity, AlertTriangle, CheckCircle, MessageSquare, ChevronDown, ChevronUp, Pill } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import VitalsForm from '../components/VitalsForm';
 import PatientContextManager from '../components/PatientContextManager';
@@ -8,7 +8,7 @@ import NurseTaskView from '../components/NurseTaskView';
 import MessagesDrawer from '../components/MessagesDrawer';
 import MedicationsDrawer from '../components/MedicationsDrawer';
 import AIPatientSummary from '../components/AIPatientSummary';
-import { analyzePatientVitals } from '../services/geminiService';
+import { addVitals, fetchPatient } from '../services/apiService';
 
 interface PatientDetailProps {
   patient: Patient;
@@ -47,34 +47,91 @@ const PatientDetail: React.FC<PatientDetailProps> = ({ patient, currentUser, onB
   const handleVitalsSubmit = async (newVitals: Omit<Vitals, 'timestamp'>) => {
     setIsAnalyzing(true);
     
-    const vitalsEntry: Vitals = {
-      ...newVitals,
-      timestamp: new Date().toISOString()
-    };
-
-    const updatedHistory = [...patient.history, vitalsEntry];
-    let updatedPatient = { ...patient, history: updatedHistory };
-
     try {
-      const aiResult: AIAnalysisResult = await analyzePatientVitals(patient, vitalsEntry);
+      // Send vitals to backend API
+      await addVitals(patient.id, {
+        heart_rate: newVitals.heartRate,
+        systolic_bp: newVitals.systolicBp,
+        diastolic_bp: newVitals.diastolicBp,
+        spo2: newVitals.spO2,
+        respiratory_rate: newVitals.respRate,
+        temperature: newVitals.temperature
+      });
+
+      // Reload patient data from backend to get updated vitals and AI analysis
+      const updatedPatientData = await fetchPatient(patient.id);
       
-      updatedPatient = {
-        ...updatedPatient,
-        riskLevel: aiResult.riskLevel,
-        aiAnalysis: aiResult.analysis,
-        lastUpdated: new Date().toISOString()
+      // Convert backend format to frontend format
+      const updatedPatient: Patient = {
+        id: updatedPatientData.patient_id,
+        name: updatedPatientData.name,
+        age: updatedPatientData.age,
+        gender: updatedPatientData.gender,
+        room: updatedPatientData.room,
+        condition: updatedPatientData.condition,
+        diagnosis: updatedPatientData.diagnosis,
+        patientType: updatedPatientData.care_mode === 'live_monitoring' ? 'MONITORED' : 'CONTEXT_ONLY',
+        riskLevel: updatedPatientData.status.toUpperCase() as 'STABLE' | 'ATTENTION' | 'CRITICAL',
+        aiAnalysis: updatedPatientData.ai_analysis || '',
+        lastUpdated: updatedPatientData.last_updated || new Date().toISOString(),
+        history: (updatedPatientData.vitals || []).map((v: any) => ({
+          heartRate: v.heart_rate,
+          systolicBp: v.systolic_bp,
+          diastolicBp: v.diastolic_bp,
+          spO2: v.spo2,
+          respRate: v.respiratory_rate,
+          temperature: v.temperature,
+          timestamp: v.timestamp
+        })),
+        context: {
+          medications: (updatedPatientData.medications || []).map((m: any) => ({
+            id: m.medication_id,
+            name: m.name,
+            dosage: m.dosage,
+            route: m.route,
+            timing: m.timing,
+            status: m.status
+          })),
+          reports: (updatedPatientData.reports || []).map((r: any) => ({
+            id: r.report_id,
+            type: r.file_name.split('.').pop() || 'unknown',
+            date: r.uploaded_at,
+            summary: r.extracted_text
+          })),
+          doctorInstructions: (updatedPatientData.doctor_instructions || []).map((i: any) => ({
+            id: i.instruction_id,
+            text: i.instruction_text,
+            priority: i.priority,
+            dueTime: i.due_time,
+            completed: i.completed
+          })),
+          nurseTasks: (updatedPatientData.nurse_tasks || []).map((t: any) => ({
+            id: t.task_id,
+            text: t.task_text,
+            status: t.status,
+            completedAt: t.completed_at
+          })),
+          messages: (updatedPatientData.messages || []).map((msg: any) => ({
+            id: msg.message_id,
+            role: msg.sender_role.toUpperCase() as 'DOCTOR' | 'NURSE',
+            sender: msg.sender_name,
+            text: msg.message_text,
+            timestamp: msg.timestamp
+          }))
+        }
       };
+
+      onUpdatePatient(updatedPatient);
     } catch (err) {
-      console.error("Analysis error", err);
+      console.error("Error submitting vitals:", err);
+      alert("Failed to save vitals. Please try again.");
     } finally {
       setIsAnalyzing(false);
-      onUpdatePatient(updatedPatient);
     }
   };
 
   const handleTaskComplete = (taskId: string) => {
     console.log('Task completed:', taskId, 'by', currentUser.name);
-    // In real app, update task status
   };
 
   const toggleSection = (section: keyof typeof expandedSections) => {
@@ -260,7 +317,7 @@ const PatientDetail: React.FC<PatientDetailProps> = ({ patient, currentUser, onB
           <>
             <VitalsForm onSubmit={handleVitalsSubmit} isAnalyzing={isAnalyzing} />
             
-            {chartData.length > 0 && (
+            {chartData.length > 0 ? (
               <div className="bg-white rounded-lg border-2 border-gray-300 overflow-hidden">
                 <button
                   onClick={() => toggleSection('vitalsHistory')}
@@ -307,6 +364,16 @@ const PatientDetail: React.FC<PatientDetailProps> = ({ patient, currentUser, onB
                     </div>
                   </div>
                 )}
+              </div>
+            ) : (
+              <div className="bg-blue-50 rounded-lg border-2 border-blue-200 p-6">
+                <div className="flex items-center mb-2">
+                  <Activity className="w-5 h-5 text-blue-600 mr-2" />
+                  <h3 className="text-lg font-bold text-blue-900">No Vitals Recorded Yet</h3>
+                </div>
+                <p className="text-sm text-blue-700">
+                  Use the form above to record the first set of vitals for this patient. Charts will appear once vitals are recorded.
+                </p>
               </div>
             )}
           </>

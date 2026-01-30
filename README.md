@@ -1,79 +1,233 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# VitalGuard AI
 
-# Run and deploy your AI Studio app
+A modern healthcare management system for hospitals to monitor patient vitals, manage medications, coordinate care between doctors and nurses, and generate discharge reports.
 
-This contains everything you need to run your app locally.
+## Features
 
-View your app in AI Studio: https://ai.studio/apps/drive/1M8Y3GXMr8ajUMyMknLjU1mY-q9SnwTbA
+### Patient Management
+- **Dual Care Modes**: Live monitoring for critical patients and task-based care for stable patients
+- **Real-time Vitals Tracking**: Monitor heart rate, blood pressure, SpO2, temperature, and respiratory rate
+- **Risk Assessment**: Automatic patient status classification (Stable, Attention, Critical)
 
-## What This System Does
+### Clinical Workflow
+- **Doctor-Nurse Communication**: Built-in messaging system for care coordination
+- **Medication Management**: Track active medications with dosage, route, and timing
+- **Task Management**: Assign and track nursing tasks linked to doctor instructions
+- **Medical Reports**: Upload and manage lab results, X-rays, and other clinical documents
 
-- **Role-based access control** with Doctor and Nurse roles, each with specific permissions and UI customization
-- Creates patients without live vitals, storing clinical context such as diagnosis, medications, and doctor instructions
-- Supports report and prescription image upload (photos or scans) to extract and store key patient information
-- Maintains patient context data even when no continuous monitoring is available
-- Generates nurse task notifications based on doctor instructions (e.g., medication timing, injections, care actions)
-- Provides AI-powered risk assessment for patients with continuous vital monitoring
-- Displays real-time vital trends and historical data visualization
-- Enables care coordination between doctors and nurses through structured task management
-- **Patient-specific communication system** allowing doctors and nurses to exchange timestamped, role-labeled messages
-- **AI-generated patient summaries** providing concise overviews of patient status based on vitals, medications, tasks, and instructions
+### AI-Powered Insights
+- **Vitals Analysis**: Automated risk assessment based on vital signs
+- **Patient Summaries**: Generate comprehensive patient status overviews
+- **Discharge Reports**: Create detailed discharge summaries with treatment history
 
-## Role-Based System
+### Role-Based Access
+- **Doctor View**: Focus on patient overview, AI summaries, and clinical decision support
+- **Nurse View**: Prioritize tasks, vitals recording, and medication administration
 
-### Doctor Role
-- **Read-only access** to vitals and nurse tasks
-- View high-level patient overview including status, medications, and task completion
-- Add text-based comments and messages for nurses on a per-patient basis
-- View alert history and AI risk assessments
-- Cannot enter vitals or mark tasks as completed
-- Access to AI patient summaries for comprehensive status overview
+## Tech Stack
 
-### Nurse Role
-- **Full access** to enter vitals manually
-- Upload reports and prescriptions
-- Complete tasks (medication administration, injections, care actions)
-- View and respond to doctor comments
-- Access to all patient management features
-- Real-time vital trend monitoring
+### Frontend
+- **React 18** with TypeScript
+- **Vite** for fast development and optimized builds
+- **Recharts** for vitals visualization
+- **Lucide React** for icons
+- **Tailwind CSS** for styling
 
-### Communication System
-- Patient-linked comment threads between doctors and nurses
-- Messages are timestamped and role-labeled (DOCTOR or NURSE)
-- Reply functionality to maintain conversation context
-- Informational only - does not affect clinical risk scoring
-- Clear visual distinction from clinical alerts
+### Backend
+- **Node.js** with Express
+- **lowdb** for local JSON database (no build tools required)
+- **Google Gemini AI** for clinical analysis and summaries
+- **CORS** enabled for frontend-backend communication
 
-## Patient Context and Task Management
+## Installation
 
-Not all patients require continuous vital monitoring. The system supports creating patients with static or semi-static clinical data, such as diagnosis, prescribed medications, injections, and care instructions. Doctors can add instructions like "Administer injection at 6 PM" or "Give medication after food," which are stored as structured patient tasks. Nurses receive these instructions through a dedicated notification and task section, ensuring care actions are not missed even without live vitals.
+### Prerequisites
+- Node.js 18+ and npm
 
-## What This System Does NOT Do
+### Setup
 
-- Does not automatically execute or schedule treatments (instructions are informational only)
-- Does not replace clinical judgment or medical decision-making
-- Does not provide medical diagnosis or treatment recommendations outside of informational support
-- Does not implement real authentication (role selection is for UI customization only)
+1. Clone the repository
+```bash
+git clone <repository-url>
+cd vitalguard-ai
+```
 
-## Run Locally
+2. Install frontend dependencies
+```bash
+npm install
+```
 
-**Prerequisites:**  Node.js
+3. Install backend dependencies
+```bash
+cd backend
+npm install
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
-4. Select your role (Doctor or Nurse) and enter your name to access the system
+4. Configure environment variables
 
-## Key Features
+Create `backend/.env`:
+```env
+PORT=5000
+GEMINI_API_KEY=your_gemini_api_key_here
+DATABASE_PATH=vitalguard.json
+```
 
-### UI Clarity
-The system maintains clear visual distinction between:
-- **Clinical Alerts** (red/yellow/green) - Risk-based CDSS outputs from vital monitoring
-- **Nurse Tasks** (blue panel) - Doctor instructions and medication schedules
-- **Communication Messages** (message thread) - Doctor-nurse coordination messages
+5. Seed the database with sample data
+```bash
+cd backend
+npm run seed
+```
 
-Each type has distinct visual styling and labeling to prevent confusion.
+## Running the Application
+
+### Start Backend Server
+```bash
+cd backend
+npm start
+```
+Backend runs on `http://localhost:5000`
+
+### Start Frontend Development Server
+```bash
+npm run dev
+```
+Frontend runs on `http://localhost:5173`
+
+## Usage
+
+### Default Login Credentials
+- **Doctor**: Username: `doctor`, Password: `doctor123`
+- **Nurse**: Username: `nurse`, Password: `nurse123`
+
+### Adding a Patient
+1. Click "Add New Patient" on the dashboard
+2. Fill in patient details (name, age, gender, room, condition)
+3. Select care mode:
+   - **Live Monitoring**: For patients requiring continuous vitals tracking
+   - **Task-Based Care**: For stable patients with scheduled care tasks
+
+### Recording Vitals (Nurse)
+1. Open a monitored patient's detail page
+2. Fill in the vitals form with current readings
+3. Click "Save & Analyze" to record and get AI risk assessment
+4. View vitals trends in the charts below
+
+### Managing Medications
+1. Click "Meds & Instructions" button on patient detail page
+2. Add medications with dosage, route, frequency, and timing
+3. View active medications and delete as needed
+
+### Doctor-Nurse Communication
+1. Click "Messages" button on patient detail page
+2. Send messages between doctor and nurse
+3. Unread message count shown on button badge
+
+### Discharging a Patient
+1. Open patient detail page
+2. Click discharge button (when implemented)
+3. System generates comprehensive discharge report with:
+   - Treatment summary
+   - Medications administered
+   - Vitals history
+   - Task completion status
+   - AI-generated discharge summary
+
+## Project Structure
+
+```
+vitalguard-ai/
+├── backend/
+│   ├── database-simple.js      # Database operations
+│   ├── geminiService.js        # AI integration
+│   ├── seed-simple.js          # Sample data seeder
+│   ├── server-simple.js        # Express API server
+│   ├── package.json
+│   └── vitalguard.json         # JSON database (generated)
+├── components/                 # React components
+├── pages/                      # Page components
+├── services/
+│   └── apiService.ts          # Frontend API client
+├── App.tsx                    # Main app component
+├── types.ts                   # TypeScript definitions
+└── package.json
+```
+
+## API Endpoints
+
+### Patients
+- `GET /api/patients` - Get all active patients
+- `GET /api/patients/discharged` - Get discharged patients
+- `GET /api/patients/:id` - Get patient with full details
+- `POST /api/patients` - Create new patient
+- `PUT /api/patients/:id` - Update patient
+
+### Vitals
+- `POST /api/patients/:id/vitals` - Add vitals reading
+
+### Medications
+- `POST /api/patients/:id/medications` - Add medication
+- `DELETE /api/medications/:id` - Remove medication
+
+### Instructions & Tasks
+- `POST /api/patients/:id/instructions` - Add doctor instruction
+- `POST /api/patients/:id/tasks` - Add nurse task
+- `PUT /api/tasks/:id/complete` - Mark task complete
+
+### Communication
+- `POST /api/patients/:id/messages` - Send message
+
+### Reports
+- `POST /api/patients/:id/reports` - Upload report
+- `DELETE /api/reports/:id` - Delete report
+
+### AI Features
+- `POST /api/patients/:id/summary` - Generate AI summary
+
+### Discharge
+- `POST /api/patients/:id/discharge` - Discharge patient
+- `GET /api/patients/:id/discharge-report` - Get discharge report
+
+## Data Persistence
+
+All patient data is stored in `backend/vitalguard.json` and persists across server restarts. The database includes:
+- Patient demographics and status
+- Vitals history
+- Medications
+- Doctor instructions
+- Nurse tasks
+- Messages
+- Medical reports
+- AI summaries
+- Discharge reports
+
+## AI Integration
+
+The system uses Google Gemini AI for:
+- **Vitals Analysis**: Evaluates vital signs and assigns risk levels
+- **Patient Summaries**: Generates comprehensive status overviews
+- **Discharge Summaries**: Creates detailed discharge documentation
+
+All AI outputs are labeled as "AI-ASSISTED" and are for reference only, not medical decision-making.
+
+## Development
+
+### Build for Production
+```bash
+npm run build
+```
+
+### Preview Production Build
+```bash
+npm run preview
+```
+
+## License
+
+This project is for educational and demonstration purposes.
+
+## Notes
+
+- Uses synthetic data only
+- Not intended for real clinical use
+- AI features require valid Gemini API key
+- Backend must be running for frontend to function
